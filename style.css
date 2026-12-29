@@ -270,6 +270,35 @@ body {
   background: rgba(28, 64, 45, 0.85);
 }
 
+.menu-card {
+  width: min(380px, 100%);
+}
+
+.menu-title {
+  font-size: 2rem;
+  letter-spacing: 0.08em;
+  color: var(--warm);
+}
+
+.menu-buttons,
+.level-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  margin: 14px 0 20px;
+  background: rgba(9, 22, 15, 0.45);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+}
+
 @media (max-width: 640px) {
   .app-shell {
     padding: 8px 10px 12px;

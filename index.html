@@ -41,6 +41,7 @@
       </div>
 
       <div class="controls">
+        <button id="menu-btn" class="btn-secondary" type="button">Menu</button>
         <button id="sound-btn" class="icon-btn" type="button" aria-label="Toggle sound" title="Toggle sound">🔊</button>
         <button id="restart-btn" class="btn-primary" type="button">New Game</button>
       </div>
@@ -61,7 +62,48 @@
       </div>
     </div>
 
-    <div id="tutorial-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
+    <div id="main-menu-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="main-menu-title">
+      <div class="overlay-card menu-card">
+        <div class="overlay-emoji">🌲</div>
+        <h2 id="main-menu-title" class="menu-title">G0497</h2>
+        <p>Connect forest habitats, cross rivers, and unlock nature switches!</p>
+        <div class="menu-buttons">
+          <button id="menu-play-btn" class="btn-primary" type="button">Play</button>
+          <button id="menu-levels-btn" class="btn-secondary" type="button">Level Select</button>
+          <button id="menu-howto-btn" class="btn-secondary" type="button">How to Play</button>
+          <button id="menu-settings-btn" class="btn-secondary" type="button">Settings</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="level-select-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="level-select-title">
+      <div class="overlay-card menu-card">
+        <div class="overlay-emoji">🗺️</div>
+        <h2 id="level-select-title">Select Level</h2>
+        <div class="level-grid">
+          <button class="btn-secondary level-pick-btn" data-level="1" type="button">1. Forest Beginning</button>
+          <button class="btn-secondary level-pick-btn" data-level="2" type="button">2. Forest Explorer</button>
+          <button class="btn-secondary level-pick-btn" data-level="3" type="button">3. River Challenge</button>
+          <button class="btn-secondary level-pick-btn" data-level="4" type="button">4. Nature Switches</button>
+          <button class="btn-secondary level-pick-btn" data-level="5" type="button">5. Ultimate Forest</button>
+        </div>
+        <button id="levels-back-btn" class="btn-primary" type="button">Back</button>
+      </div>
+    </div>
+
+    <div id="settings-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="overlay-card menu-card">
+        <div class="overlay-emoji">⚙️</div>
+        <h2 id="settings-title">Settings</h2>
+        <div class="setting-row">
+          <span>Sound Effects</span>
+          <button id="settings-sound-toggle" class="btn-secondary" type="button">ON</button>
+        </div>
+        <button id="settings-back-btn" class="btn-primary" type="button">Back</button>
+      </div>
+    </div>
+
+    <div id="tutorial-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
       <div class="overlay-card tutorial-card">
         <div class="overlay-emoji">🦊</div>
         <h2 id="tutorial-title">Welcome to Forest Beginning!</h2>

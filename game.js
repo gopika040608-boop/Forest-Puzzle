@@ -95,6 +95,17 @@
       this.tutorialOverlay = document.getElementById("tutorial-overlay");
       this.tutorialStartBtn = document.getElementById("tutorial-start");
       this.tutorialSkipBtn = document.getElementById("tutorial-skip");
+      this.mainMenuOverlay = document.getElementById("main-menu-overlay");
+      this.levelSelectOverlay = document.getElementById("level-select-overlay");
+      this.settingsOverlay = document.getElementById("settings-overlay");
+      this.menuBtn = document.getElementById("menu-btn");
+      this.menuPlayBtn = document.getElementById("menu-play-btn");
+      this.menuLevelsBtn = document.getElementById("menu-levels-btn");
+      this.menuHowToBtn = document.getElementById("menu-howto-btn");
+      this.menuSettingsBtn = document.getElementById("menu-settings-btn");
+      this.levelsBackBtn = document.getElementById("levels-back-btn");
+      this.settingsBackBtn = document.getElementById("settings-back-btn");
+      this.settingsSoundToggle = document.getElementById("settings-sound-toggle");
 
       this.sound = new SoundEngine();
 
@@ -174,6 +185,47 @@
       this.overlayAction.addEventListener("click", () => this.handleOverlayAction());
       this.tutorialStartBtn.addEventListener("click", () => this.closeTutorial());
       this.tutorialSkipBtn.addEventListener("click", () => this.closeTutorial());
+
+      this.menuBtn.addEventListener("click", () => this.mainMenuOverlay.classList.remove("hidden"));
+      this.menuPlayBtn.addEventListener("click", () => {
+        this.mainMenuOverlay.classList.add("hidden");
+        this.startNewGame();
+      });
+      this.menuLevelsBtn.addEventListener("click", () => {
+        this.mainMenuOverlay.classList.add("hidden");
+        this.levelSelectOverlay.classList.remove("hidden");
+      });
+      this.menuHowToBtn.addEventListener("click", () => {
+        this.mainMenuOverlay.classList.add("hidden");
+        this.tutorialOverlay.classList.remove("hidden");
+      });
+      this.menuSettingsBtn.addEventListener("click", () => {
+        this.mainMenuOverlay.classList.add("hidden");
+        this.settingsOverlay.classList.remove("hidden");
+      });
+      this.levelsBackBtn.addEventListener("click", () => {
+        this.levelSelectOverlay.classList.add("hidden");
+        this.mainMenuOverlay.classList.remove("hidden");
+      });
+      this.settingsBackBtn.addEventListener("click", () => {
+        this.settingsOverlay.classList.add("hidden");
+        this.mainMenuOverlay.classList.remove("hidden");
+      });
+      this.settingsSoundToggle.addEventListener("click", () => {
+        this.sound.enabled = !this.sound.enabled;
+        this.soundBtn.textContent = this.sound.enabled ? "🔊" : "🔇";
+        this.settingsSoundToggle.textContent = this.sound.enabled ? "ON" : "OFF";
+      });
+      document.querySelectorAll(".level-pick-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const lvl = Number(btn.dataset.level) || 1;
+          this.levelSelectOverlay.classList.add("hidden");
+          this.score = 0;
+          this.applyLevelConfig(lvl);
+          this.initBoard();
+          this.updateHUD();
+        });
+      });
     }
 
     closeTutorial() {
