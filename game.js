@@ -18,11 +18,46 @@
   class SoundEngine {
     constructor() {
       this.enabled = true;
+      this.musicEnabled = true;
       this.ctx = null;
+      this.musicTimer = null;
+      this.noteIndex = 0;
     }
 
-    ensureContext() {
-      if (!this.enabled) return null;
+    startMusic() {
+      if (!this.musicEnabled || this.musicTimer) return;
+      const notes = [261.63, 293.66, 329.63, 392.0, 440.0, 392.0, 329.63, 293.66];
+      this.musicTimer = setInterval(() => {
+        if (!this.musicEnabled) return;
+        const ctx = this.ensureContext(true);
+        if (!ctx) return;
+        const freq = notes[this.noteIndex % notes.length];
+        this.noteIndex += 1;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.025, now + 0.35);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 1.4);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 1.45);
+      }, 1600);
+    }
+
+    stopMusic() {
+      if (this.musicTimer) {
+        clearInterval(this.musicTimer);
+        this.musicTimer = null;
+      }
+    }
+
+    ensureContext(forMusic = false) {
+      if (!forMusic && !this.enabled) return null;
+      if (forMusic && !this.musicEnabled) return null;
       if (!this.ctx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (AudioCtx) {
@@ -86,6 +121,7 @@
       this.movesEl = document.getElementById("moves-value");
 
       this.soundBtn = document.getElementById("sound-btn");
+      this.musicBtn = document.getElementById("music-btn");
       this.restartBtn = document.getElementById("restart-btn");
       this.pauseBtn = document.getElementById("pause-btn");
       this.pauseOverlay = document.getElementById("pause-overlay");
@@ -111,6 +147,7 @@
       this.levelsBackBtn = document.getElementById("levels-back-btn");
       this.settingsBackBtn = document.getElementById("settings-back-btn");
       this.settingsSoundToggle = document.getElementById("settings-sound-toggle");
+      this.settingsMusicToggle = document.getElementById("settings-music-toggle");
 
       this.sound = new SoundEngine();
 
@@ -186,7 +223,18 @@
       this.soundBtn.addEventListener("click", () => {
         this.sound.enabled = !this.sound.enabled;
         this.soundBtn.textContent = this.sound.enabled ? "🔊" : "🔇";
+        this.settingsSoundToggle.textContent = this.sound.enabled ? "ON" : "OFF";
       });
+
+      const toggleMusic = () => {
+        this.sound.musicEnabled = !this.sound.musicEnabled;
+        this.musicBtn.textContent = this.sound.musicEnabled ? "🎵" : "🚫";
+        this.settingsMusicToggle.textContent = this.sound.musicEnabled ? "ON" : "OFF";
+        if (this.sound.musicEnabled) this.sound.startMusic();
+        else this.sound.stopMusic();
+      };
+      this.musicBtn.addEventListener("click", toggleMusic);
+      this.settingsMusicToggle.addEventListener("click", toggleMusic);
 
       this.restartBtn.addEventListener("click", () => this.startNewGame());
       this.pauseBtn.addEventListener("click", () => this.pauseOverlay.classList.remove("hidden"));
@@ -208,6 +256,7 @@
       this.menuBtn.addEventListener("click", () => this.mainMenuOverlay.classList.remove("hidden"));
       this.menuPlayBtn.addEventListener("click", () => {
         this.mainMenuOverlay.classList.add("hidden");
+        this.sound.startMusic();
         this.startNewGame();
       });
       this.menuLevelsBtn.addEventListener("click", () => {
