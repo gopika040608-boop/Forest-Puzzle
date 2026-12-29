@@ -80,8 +80,9 @@
       this.container = document.getElementById("canvas-container");
 
       this.levelEl = document.getElementById("level-value");
+      this.linksEl = document.getElementById("links-value");
+      this.resourcesEl = document.getElementById("resources-value");
       this.scoreEl = document.getElementById("score-value");
-      this.goalEl = document.getElementById("goal-value");
       this.movesEl = document.getElementById("moves-value");
 
       this.soundBtn = document.getElementById("sound-btn");
@@ -105,7 +106,8 @@
 
       this.level = 1;
       this.score = 0;
-      this.goal = 500;
+      this.targetConnections = 3;
+      this.pathResources = 2;
       this.moves = 20;
       this.combo = 0;
 
@@ -182,7 +184,8 @@
     startNewGame() {
       this.level = 1;
       this.score = 0;
-      this.goal = 500;
+      this.targetConnections = 3;
+      this.pathResources = 2;
       this.moves = 20;
       this.habitatConnections = [];
       this.habitatDrag = null;
@@ -193,8 +196,11 @@
 
     startNextLevel() {
       this.level += 1;
-      this.goal = Math.floor(this.score + 450 + this.level * 150);
+      this.targetConnections = Math.min(6, 2 + this.level);
+      this.pathResources = 2;
       this.moves = 18 + Math.min(6, Math.floor(this.level / 2));
+      this.habitatConnections = [];
+      this.habitatDrag = null;
       this.overlay.classList.add("hidden");
       this.initBoard();
       this.updateHUD();
@@ -220,8 +226,9 @@
 
     updateHUD() {
       this.levelEl.textContent = String(this.level);
+      this.linksEl.textContent = `${this.habitatConnections.length}/${this.targetConnections}`;
+      this.resourcesEl.textContent = String(this.pathResources);
       this.scoreEl.textContent = String(this.score);
-      this.goalEl.textContent = String(this.goal);
       this.movesEl.textContent = String(this.moves);
     }
 
@@ -339,25 +346,35 @@
           (c.from === fromId && c.to === target.id) ||
           (c.from === target.id && c.to === fromId)
       );
-      if (alreadyConnected) {
+      if (alreadyConnected || this.pathResources < 1) {
         this.sound.invalid();
+        if (this.pathResources < 1) {
+          this.floatingTexts.push({
+            x: target.x,
+            y: target.y,
+            text: "Need Trail Wood!",
+            start: performance.now(),
+            duration: 900
+          });
+        }
         return;
       }
 
-      // Valid habitat connection: animate path, highlight habitats, update game state
+      // Valid habitat connection: spend 1 Trail Wood, animate path, highlight habitats, update game state
+      this.pathResources -= 1;
       this.habitatConnections.push({
         from: fromId,
         to: target.id,
         createdAt: performance.now()
       });
-      this.score += 75;
+      this.score += 100;
       this.updateHUD();
       this.sound.match(2);
 
       this.floatingTexts.push({
         x: target.x,
         y: target.y,
-        text: "+75 Habitat Link!",
+        text: "+100 Habitat Linked!",
         start: performance.now(),
         duration: 900
       });
@@ -449,6 +466,7 @@
       this.combo += 1;
       const gained = matches.length * 25 * this.combo;
       this.score += gained;
+      this.pathResources += 1;
       this.updateHUD();
       this.sound.match(this.combo);
 
@@ -528,20 +546,21 @@
     }
 
     checkEndState() {
-      if (this.score >= this.goal) {
+      const remainingLinks = this.targetConnections - this.habitatConnections.length;
+      if (remainingLinks <= 0) {
         this.sound.levelUp();
         this.showOverlay(
           "🌟",
           `Level ${this.level} Complete!`,
-          `You gathered ${this.score} forest points. Ready for deeper woods?`,
+          `All ${this.targetConnections} forest habitats are connected! Score: ${this.score}.`,
           "Next Level",
           () => this.startNextLevel()
         );
-      } else if (this.moves <= 0) {
+      } else if (this.moves <= 0 && this.pathResources < remainingLinks) {
         this.showOverlay(
           "🍂",
-          "Out of Moves",
-          `Final Score: ${this.score}. The grove awaits another try!`,
+          "Out of Moves & Trail Wood",
+          `Connected ${this.habitatConnections.length}/${this.targetConnections} habitats. Final Score: ${this.score}.`,
           "Play Again",
           () => this.startNewGame()
         );
