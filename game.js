@@ -277,10 +277,21 @@
       }
       this.habitatConnections = [];
       this.habitatDrag = null;
-      this.obstacles = [];
-      this.switches = [];
-      this.river = null;
-      this.bridges = [];
+
+      const tips = {
+        2: "Plan around rocks & trees! Match tiles for Trail Wood.",
+        3: "Cross at bridges, or click the river to build one!",
+        4: "Click switches (ON/OFF) to open blocked forest routes!"
+      };
+      if (tips[level]) {
+        this.floatingTexts.push({
+          x: this.boardSizePx * 0.5,
+          y: this.boardSizePx * 0.14,
+          text: tips[level],
+          start: performance.now(),
+          duration: 3200
+        });
+      }
     }
 
     startNewGame() {
