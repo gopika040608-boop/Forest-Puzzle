@@ -183,6 +183,9 @@
       ];
       this.habitatConnections = [];
       this.habitatDrag = null;
+      this.busy = false;
+      this.selected = null;
+      this.dragStart = null;
       this.obstacles = [];
       this.switches = [];
       this.river = null;
@@ -447,6 +450,9 @@
       }
       this.habitatConnections = [];
       this.habitatDrag = null;
+      this.busy = false;
+      this.selected = null;
+      this.dragStart = null;
 
       const tips = {
         2: "Plan around rocks & trees! Match tiles for Trail Wood.",
@@ -532,8 +538,19 @@
       return null;
     }
 
+    isAnyModalOpen() {
+      return [
+        this.overlay,
+        this.pauseOverlay,
+        this.mainMenuOverlay,
+        this.levelSelectOverlay,
+        this.settingsOverlay,
+        this.tutorialOverlay
+      ].some((el) => el && !el.classList.contains("hidden"));
+    }
+
     onPointerDown(e) {
-      if (this.busy || !this.overlay.classList.contains("hidden")) return;
+      if (this.busy || this.isAnyModalOpen()) return;
 
       const habitat = this.getHabitatAtPointer(e);
       if (habitat) {
