@@ -581,15 +581,18 @@
     checkEndState() {
       const remainingLinks = this.targetConnections - this.habitatConnections.length;
       if (remainingLinks <= 0) {
+        const completionBonus = 250 + this.moves * 10;
+        this.score += completionBonus;
+        this.updateHUD();
         this.sound.levelUp();
         this.showOverlay(
           "🌟",
           `Level ${this.level} Complete!`,
-          `All ${this.targetConnections} forest habitats are connected! Score: ${this.score}.`,
+          `All ${this.targetConnections} forest habitats connected! Completion Bonus: +${completionBonus}. Total Score: ${this.score}.`,
           "Next Level",
           () => this.startNextLevel()
         );
-      } else if (this.moves <= 0 && this.pathResources < remainingLinks) {
+      } else if (this.moves <= 0 && !this.unlimitedResources && this.pathResources < remainingLinks) {
         this.showOverlay(
           "🍂",
           "Out of Moves & Trail Wood",
