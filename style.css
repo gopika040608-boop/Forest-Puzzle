@@ -288,6 +288,19 @@ body {
   margin-bottom: 14px;
 }
 
+.level-pick-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  text-align: left;
+}
+
+.level-pick-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
 .setting-row {
   display: flex;
   align-items: center;

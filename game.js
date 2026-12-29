@@ -119,6 +119,8 @@
       this.busy = false;
 
       this.level = 1;
+      this.unlockedLevel = Number(localStorage.getItem("g0497_unlocked") || 1);
+      this.levelStars = JSON.parse(localStorage.getItem("g0497_stars") || "{}");
       this.levelName = "1: Forest Beginning";
       this.unlimitedResources = true;
       this.score = 0;
@@ -192,6 +194,7 @@
         this.startNewGame();
       });
       this.menuLevelsBtn.addEventListener("click", () => {
+        this.renderLevelSelect();
         this.mainMenuOverlay.classList.add("hidden");
         this.levelSelectOverlay.classList.remove("hidden");
       });
@@ -219,12 +222,33 @@
       document.querySelectorAll(".level-pick-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
           const lvl = Number(btn.dataset.level) || 1;
+          if (lvl > this.unlockedLevel) return;
           this.levelSelectOverlay.classList.add("hidden");
           this.score = 0;
           this.applyLevelConfig(lvl);
           this.initBoard();
           this.updateHUD();
         });
+      });
+      this.renderLevelSelect();
+    }
+
+    renderLevelSelect() {
+      const meta = {
+        1: { icon: "🌿", name: "1. Forest Beginning" },
+        2: { icon: "🧭", name: "2. Forest Explorer" },
+        3: { icon: "🌊", name: "3. River Challenge" },
+        4: { icon: "⚡", name: "4. Nature Switches" },
+        5: { icon: "🏆", name: "5. Ultimate Forest" }
+      };
+      document.querySelectorAll(".level-pick-btn").forEach((btn) => {
+        const lvl = Number(btn.dataset.level) || 1;
+        const info = meta[lvl];
+        const unlocked = lvl <= this.unlockedLevel;
+        const stars = this.levelStars[lvl] || 0;
+        const starStr = unlocked ? "⭐".repeat(stars) + "☆".repeat(3 - stars) : "🔒";
+        btn.disabled = !unlocked;
+        btn.innerHTML = `<span>${info.icon} ${info.name}</span><span>${starStr}</span>`;
       });
     }
 
@@ -847,6 +871,15 @@
     checkEndState() {
       const remainingLinks = this.targetConnections - this.habitatConnections.length;
       if (remainingLinks <= 0) {
+        const earnedStars = this.moves >= 10 ? 3 : this.moves >= 5 ? 2 : 1;
+        this.levelStars[this.level] = Math.max(this.levelStars[this.level] || 0, earnedStars);
+        if (this.level < 5 && this.unlockedLevel < this.level + 1) {
+          this.unlockedLevel = this.level + 1;
+        }
+        localStorage.setItem("g0497_unlocked", String(this.unlockedLevel));
+        localStorage.setItem("g0497_stars", JSON.stringify(this.levelStars));
+        this.renderLevelSelect();
+
         if (this.level === 5) {
           const efficiencyBonus = 500 + this.moves * 15;
           const spareWoodBonus = this.pathResources >= 1 ? 150 : 0;
