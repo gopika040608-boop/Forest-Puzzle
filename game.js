@@ -665,6 +665,9 @@
       // Top-down 2D cartoon forest perimeter (trees, bushes, rocks, flowers)
       this.drawForestPerimeter(ctx, size);
 
+      // Distinct animal habitats in separate forest areas
+      this.drawAnimalHabitats(ctx, size, now);
+
       // Ambient golden sun-motes / fireflies
       for (const f of this.fireflies) {
         const alpha = 0.35 + 0.45 * Math.sin(f.phase);
@@ -882,6 +885,201 @@
           ctx.restore();
         }
       }
+    }
+
+    drawAnimalHabitats(ctx, size, now) {
+      const unit = Math.max(12, this.padding * 0.36);
+      const t = now / 1000;
+
+      // 1. Top-Left: Deer Glade (soft fern & moss patch + deer)
+      this.drawDeerHabitat(ctx, size * 0.14, size * 0.055, unit, t);
+
+      // 2. Top-Right: Bird Canopy (twig nest + colorful perched birds)
+      this.drawBirdHabitat(ctx, size * 0.86, size * 0.055, unit, t);
+
+      // 3. Bottom-Left: Rabbit Warren (earthy burrow + fluffy rabbits)
+      this.drawRabbitHabitat(ctx, size * 0.14, size * 0.945, unit, t);
+
+      // 4. Bottom-Right: Fox & Squirrel Hollow (hollow log + fox + squirrel)
+      this.drawFoxSquirrelHabitat(ctx, size * 0.86, size * 0.945, unit, t);
+    }
+
+    drawDeerHabitat(ctx, x, y, u, t) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Soft fern/moss glade base
+      ctx.fillStyle = "rgba(154, 230, 110, 0.42)";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, u * 1.9, u * 0.95, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Top-down cartoon deer
+      const bob = Math.sin(t * 2.2) * 1.2;
+      ctx.translate(-u * 0.35, bob * 0.4);
+      ctx.fillStyle = "#c98549";
+      ctx.strokeStyle = "#7a4920";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, u * 0.58, u * 0.36, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // White spots
+      ctx.fillStyle = "#fff5e1";
+      ctx.beginPath();
+      ctx.arc(-u * 0.15, -u * 0.08, u * 0.07, 0, Math.PI * 2);
+      ctx.arc(u * 0.05, u * 0.1, u * 0.06, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Deer head & antlers
+      ctx.fillStyle = "#d99559";
+      ctx.beginPath();
+      ctx.arc(u * 0.52, -u * 0.1, u * 0.24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = "#5e3818";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(u * 0.5, -u * 0.28);
+      ctx.lineTo(u * 0.45, -u * 0.52);
+      ctx.moveTo(u * 0.58, -u * 0.26);
+      ctx.lineTo(u * 0.72, -u * 0.48);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    drawBirdHabitat(ctx, x, y, u, t) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Twig nest
+      ctx.fillStyle = "#9c6b3b";
+      ctx.strokeStyle = "#5e3d1e";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, u * 0.9, u * 0.65, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#6e4723";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, u * 0.55, u * 0.38, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Two colorful birds (bluebird & robin)
+      const hop = Math.abs(Math.sin(t * 3.5)) * 2;
+      [
+        { ox: -u * 0.42, oy: -hop, body: "#5dade2", wing: "#2e86c1" },
+        { ox: u * 0.48, oy: -u * 0.1, body: "#ec7063", wing: "#b03a2e" }
+      ].forEach((b) => {
+        ctx.save();
+        ctx.translate(b.ox, b.oy);
+        ctx.fillStyle = b.body;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, u * 0.32, u * 0.24, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = b.wing;
+        ctx.beginPath();
+        ctx.ellipse(-u * 0.05, 0, u * 0.18, u * 0.12, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#f7dc6f";
+        ctx.beginPath();
+        ctx.moveTo(u * 0.3, -u * 0.05);
+        ctx.lineTo(u * 0.44, 0);
+        ctx.lineTo(u * 0.3, u * 0.05);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      });
+
+      ctx.restore();
+    }
+
+    drawRabbitHabitat(ctx, x, y, u, t) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Sandy warren mound & burrow hole
+      ctx.fillStyle = "#c9a66b";
+      ctx.strokeStyle = "#87693a";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, u * 1.4, u * 0.78, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#3b2a18";
+      ctx.beginPath();
+      ctx.ellipse(-u * 0.4, 0, u * 0.42, u * 0.28, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Fluffy white rabbit
+      const twitch = Math.sin(t * 4.2) * 1.5;
+      ctx.translate(u * 0.42, -Math.abs(twitch) * 0.5);
+      ctx.fillStyle = "#fdfefe";
+      ctx.strokeStyle = "#aeb6bf";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, u * 0.38, u * 0.28, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Long ears
+      ctx.beginPath();
+      ctx.ellipse(-u * 0.12, -u * 0.32, u * 0.1, u * 0.26, -0.2, 0, Math.PI * 2);
+      ctx.ellipse(u * 0.08, -u * 0.32, u * 0.1, u * 0.26, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    drawFoxSquirrelHabitat(ctx, x, y, u, t) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Hollow log
+      ctx.fillStyle = "#7d4e29";
+      ctx.strokeStyle = "#4a2c13";
+      ctx.lineWidth = 1.8;
+      this.roundRect(ctx, -u * 1.1, -u * 0.45, u * 1.4, u * 0.72, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      // Fox curled nearby
+      const sway = Math.sin(t * 2.5) * 0.08;
+      ctx.save();
+      ctx.translate(u * 0.55, 0);
+      ctx.rotate(sway);
+      ctx.fillStyle = "#e67e22";
+      ctx.strokeStyle = "#a04000";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, u * 0.44, u * 0.3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Bushy white-tipped tail
+      ctx.fillStyle = "#e67e22";
+      ctx.beginPath();
+      ctx.ellipse(-u * 0.48, u * 0.12, u * 0.32, u * 0.16, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(-u * 0.68, u * 0.2, u * 0.12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Little squirrel on the log
+      ctx.fillStyle = "#a0522d";
+      ctx.beginPath();
+      ctx.arc(-u * 0.45, -u * 0.12, u * 0.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
     }
 
     drawTile(ctx, typeIndex, cx, cy, r, alpha) {
