@@ -129,6 +129,8 @@
       this.habitatConnections = [];
       this.habitatDrag = null;
       this.obstacles = [];
+      this.river = null;
+      this.bridges = [];
 
       this.swapAnim = null;
       this.fallAnims = [];
@@ -202,17 +204,21 @@
         this.targetConnections = 3;
         this.moves = 25;
         this.obstacles = [];
+        this.river = null;
+        this.bridges = [];
         this.habitats = [
           { id: "deer", nx: 0.16, ny: 0.055 },
           { id: "bird", nx: 0.84, ny: 0.055 },
           { id: "rabbit", nx: 0.5, ny: 0.945 }
         ];
-      } else {
-        this.levelName = level === 2 ? "2: Forest Explorer" : String(level);
+      } else if (level === 2) {
+        this.levelName = "2: Forest Explorer";
         this.unlimitedResources = false;
         this.pathResources = 2;
-        this.targetConnections = Math.min(6, 2 + level);
-        this.moves = 18 + Math.min(6, Math.floor(level / 2));
+        this.targetConnections = 4;
+        this.moves = 18;
+        this.river = null;
+        this.bridges = [];
         this.obstacles = [
           { kind: "rock", nx: 0.5, ny: 0.055 },
           { kind: "tree", nx: 0.5, ny: 0.945 }
@@ -223,10 +229,31 @@
           { id: "rabbit", nx: 0.12, ny: 0.945 },
           { id: "fox", nx: 0.88, ny: 0.945 }
         ];
+      } else {
+        this.levelName = level === 3 ? "3: River Challenge" : String(level);
+        this.unlimitedResources = false;
+        this.pathResources = 3;
+        this.targetConnections = 5;
+        this.moves = 20;
+        this.obstacles = [];
+        this.river = { ny: 0.5 };
+        this.bridges = [
+          { nx: 0.28, ny: 0.5 },
+          { nx: 0.72, ny: 0.5 }
+        ];
+        this.habitats = [
+          { id: "deer", nx: 0.14, ny: 0.055 },
+          { id: "bird", nx: 0.5, ny: 0.055 },
+          { id: "owl", nx: 0.86, ny: 0.055 },
+          { id: "rabbit", nx: 0.22, ny: 0.945 },
+          { id: "fox", nx: 0.78, ny: 0.945 }
+        ];
       }
       this.habitatConnections = [];
       this.habitatDrag = null;
       this.obstacles = [];
+      this.river = null;
+      this.bridges = [];
     }
 
     startNewGame() {
@@ -399,21 +426,31 @@
       }
 
       const fromHabitat = this.habitats.find((h) => h.id === fromId);
-      if (fromHabitat && this.lineHitsObstacle(
-        fromHabitat.nx * this.boardSizePx,
-        fromHabitat.ny * this.boardSizePx,
-        target.x,
-        target.y
-      )) {
-        this.sound.invalid();
-        this.floatingTexts.push({
-          x: target.x,
-          y: target.y,
-          text: "Blocked by Obstacle!",
-          start: performance.now(),
-          duration: 900
-        });
-        return;
+      if (fromHabitat) {
+        const x1 = fromHabitat.nx * this.boardSizePx;
+        const y1 = fromHabitat.ny * this.boardSizePx;
+        if (this.lineHitsObstacle(x1, y1, target.x, target.y)) {
+          this.sound.invalid();
+          this.floatingTexts.push({
+            x: target.x,
+            y: target.y,
+            text: "Blocked by Obstacle!",
+            start: performance.now(),
+            duration: 900
+          });
+          return;
+        }
+        if (this.lineCrossesRiverWithoutBridge(x1, y1, target.x, target.y)) {
+          this.sound.invalid();
+          this.floatingTexts.push({
+            x: target.x,
+            y: target.y,
+            text: "Cross at a Bridge!",
+            start: performance.now(),
+            duration: 900
+          });
+          return;
+        }
       }
 
       // Valid habitat connection: spend 1 Trail Wood (unless unlimited), animate path, highlight habitats
@@ -437,6 +474,18 @@
         duration: 900
       });
       this.checkEndState();
+    }
+
+    lineCrossesRiverWithoutBridge(x1, y1, x2, y2) {
+      if (!this.river) return false;
+      const ry = this.river.ny * this.boardSizePx;
+      const crosses = (y1 < ry && y2 > ry) || (y1 > ry && y2 < ry);
+      if (!crosses) return false;
+
+      const t = (ry - y1) / (y2 - y1);
+      const crossX = x1 + t * (x2 - x1);
+      const bridgeHalfW = Math.max(28, this.boardSizePx * 0.08);
+      return !this.bridges.some((b) => Math.abs(crossX - b.nx * this.boardSizePx) <= bridgeHalfW);
     }
 
     lineHitsObstacle(x1, y1, x2, y2) {
@@ -1170,6 +1219,37 @@
         ctx.restore();
       }
 
+      // Render flowing river & wooden bridges (Level 3+)
+      if (this.river) {
+        const ry = this.river.ny * size;
+        const riverH = Math.max(22, size * 0.055);
+        ctx.save();
+        ctx.fillStyle = "#3498db";
+        ctx.fillRect(0, ry - riverH / 2, size, riverH);
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([14, 14]);
+        ctx.lineDashOffset = -t * 36;
+        ctx.beginPath();
+        ctx.moveTo(0, ry);
+        ctx.lineTo(size, ry);
+        ctx.stroke();
+        ctx.restore();
+
+        for (const b of this.bridges) {
+          const bx = b.nx * size;
+          const bw = Math.max(36, size * 0.09);
+          ctx.save();
+          ctx.fillStyle = "#a06635";
+          ctx.strokeStyle = "#5c391c";
+          ctx.lineWidth = 2;
+          this.roundRect(ctx, bx - bw / 2, ry - riverH * 0.7, bw, riverH * 1.4, 6);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
       // Render active habitats for the current level
       for (const h of this.habitats) {
         const hx = h.nx * size;
@@ -1178,6 +1258,7 @@
         else if (h.id === "bird") this.drawBirdHabitat(ctx, hx, hy, unit, t);
         else if (h.id === "rabbit") this.drawRabbitHabitat(ctx, hx, hy, unit, t);
         else if (h.id === "fox") this.drawFoxSquirrelHabitat(ctx, hx, hy, unit, t);
+        else if (h.id === "owl") this.drawOwlHabitat(ctx, hx, hy, unit, t);
       }
 
       // Render level obstacles (small rocks & trees)
@@ -1384,6 +1465,42 @@
       ctx.fillStyle = "#a0522d";
       ctx.beginPath();
       ctx.arc(-u * 0.45, -u * 0.12, u * 0.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    drawOwlHabitat(ctx, x, y, u, t) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Tree stump perch
+      ctx.fillStyle = "#8d6e63";
+      ctx.strokeStyle = "#4e342e";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(0, 0, u * 0.72, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Owl body
+      const tilt = Math.sin(t * 2.8) * 0.1;
+      ctx.rotate(tilt);
+      ctx.fillStyle = "#a1887f";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, u * 0.36, u * 0.42, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Big owl eyes
+      ctx.fillStyle = "#fff9c4";
+      ctx.beginPath();
+      ctx.arc(-u * 0.13, -u * 0.1, u * 0.11, 0, Math.PI * 2);
+      ctx.arc(u * 0.13, -u * 0.1, u * 0.11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#212121";
+      ctx.beginPath();
+      ctx.arc(-u * 0.13, -u * 0.1, u * 0.05, 0, Math.PI * 2);
+      ctx.arc(u * 0.13, -u * 0.1, u * 0.05, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.restore();
