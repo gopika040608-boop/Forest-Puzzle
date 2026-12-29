@@ -92,6 +92,9 @@
       this.overlayTitle = document.getElementById("overlay-title");
       this.overlayMessage = document.getElementById("overlay-message");
       this.overlayAction = document.getElementById("overlay-action");
+      this.tutorialOverlay = document.getElementById("tutorial-overlay");
+      this.tutorialStartBtn = document.getElementById("tutorial-start");
+      this.tutorialSkipBtn = document.getElementById("tutorial-skip");
 
       this.sound = new SoundEngine();
 
@@ -165,6 +168,12 @@
 
       this.restartBtn.addEventListener("click", () => this.startNewGame());
       this.overlayAction.addEventListener("click", () => this.handleOverlayAction());
+      this.tutorialStartBtn.addEventListener("click", () => this.closeTutorial());
+      this.tutorialSkipBtn.addEventListener("click", () => this.closeTutorial());
+    }
+
+    closeTutorial() {
+      this.tutorialOverlay.classList.add("hidden");
     }
 
     resizeCanvas() {
