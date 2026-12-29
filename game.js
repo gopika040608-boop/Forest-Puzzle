@@ -238,8 +238,8 @@
         this.obstacles = [];
         this.river = { ny: 0.5 };
         this.bridges = [
-          { nx: 0.28, ny: 0.5 },
-          { nx: 0.72, ny: 0.5 }
+          { nx: 0.28, ny: 0.5, createdAt: performance.now() },
+          { nx: 0.72, ny: 0.5, createdAt: performance.now() }
         ];
         this.habitats = [
           { id: "deer", nx: 0.14, ny: 0.055 },
@@ -337,6 +337,33 @@
         this.selected = null;
         this.dragStart = null;
         return;
+      }
+
+      // Interactive bridge placement on the river
+      if (this.river) {
+        const rect = this.canvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+        const ry = this.river.ny * this.boardSizePx;
+        const riverH = Math.max(24, this.boardSizePx * 0.06);
+        if (Math.abs(py - ry) <= riverH) {
+          const nx = px / this.boardSizePx;
+          const tooClose = this.bridges.some((b) => Math.abs(b.nx - nx) < 0.12);
+          if (!tooClose && (this.unlimitedResources || this.pathResources >= 1)) {
+            if (!this.unlimitedResources) this.pathResources -= 1;
+            this.bridges.push({ nx, ny: this.river.ny, createdAt: performance.now() });
+            this.updateHUD();
+            this.sound.swap();
+            this.floatingTexts.push({
+              x: px,
+              y: py,
+              text: "Bridge Built!",
+              start: performance.now(),
+              duration: 800
+            });
+            return;
+          }
+        }
       }
 
       const cell = this.getCellFromPointer(e);
@@ -1180,18 +1207,26 @@
         ctx.restore();
       }
 
-      // Draw live drag preview path
+      // Draw live drag preview path (red if blocked by river/obstacle, green if valid)
       if (this.habitatDrag) {
         const from = this.habitats.find((h) => h.id === this.habitatDrag.fromId);
         if (from) {
+          const x1 = from.nx * size;
+          const y1 = from.ny * size;
+          const x2 = this.habitatDrag.x;
+          const y2 = this.habitatDrag.y;
+          const blocked =
+            this.lineHitsObstacle(x1, y1, x2, y2) ||
+            this.lineCrossesRiverWithoutBridge(x1, y1, x2, y2);
+
           ctx.save();
-          ctx.strokeStyle = "rgba(140, 240, 108, 0.85)";
+          ctx.strokeStyle = blocked ? "rgba(236, 112, 99, 0.9)" : "rgba(140, 240, 108, 0.85)";
           ctx.lineWidth = 4;
           ctx.setLineDash([8, 8]);
           ctx.lineDashOffset = -t * 24;
           ctx.beginPath();
-          ctx.moveTo(from.nx * size, from.ny * size);
-          ctx.lineTo(this.habitatDrag.x, this.habitatDrag.y);
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
           ctx.stroke();
           ctx.restore();
         }
@@ -1239,11 +1274,15 @@
         for (const b of this.bridges) {
           const bx = b.nx * size;
           const bw = Math.max(36, size * 0.09);
+          const age = b.createdAt ? Math.min(1, (now - b.createdAt) / 300) : 1;
+          const scale = 0.5 + 0.5 * (1 - Math.pow(1 - age, 3));
           ctx.save();
+          ctx.translate(bx, ry);
+          ctx.scale(scale, scale);
           ctx.fillStyle = "#a06635";
           ctx.strokeStyle = "#5c391c";
           ctx.lineWidth = 2;
-          this.roundRect(ctx, bx - bw / 2, ry - riverH * 0.7, bw, riverH * 1.4, 6);
+          this.roundRect(ctx, -bw / 2, -riverH * 0.7, bw, riverH * 1.4, 6);
           ctx.fill();
           ctx.stroke();
           ctx.restore();
