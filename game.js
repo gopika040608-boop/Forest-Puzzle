@@ -795,6 +795,24 @@
     checkEndState() {
       const remainingLinks = this.targetConnections - this.habitatConnections.length;
       if (remainingLinks <= 0) {
+        if (this.level === 5) {
+          const efficiencyBonus = 500 + this.moves * 15;
+          const spareWoodBonus = this.pathResources >= 1 ? 150 : 0;
+          this.score += efficiencyBonus + spareWoodBonus;
+          this.updateHUD();
+          this.sound.levelUp();
+          this.spawnCelebration();
+          this.spawnCelebration();
+          this.showOverlay(
+            "🏆",
+            "Ultimate Forest Master!",
+            `You connected all ${this.targetConnections} habitats! Efficiency Bonus: +${efficiencyBonus + spareWoodBonus}. Final Score: ${this.score}.`,
+            "Play Again",
+            () => this.startNewGame()
+          );
+          return;
+        }
+
         const completionBonus = 250 + this.moves * 10;
         const spareWoodBonus = !this.unlimitedResources && this.pathResources >= 1 ? 150 : 0;
         this.score += completionBonus + spareWoodBonus;
