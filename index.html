@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Verdant Grove — Forest Puzzle</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hud">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">🌿</span>
+        <div>
+          <h1>Verdant Grove</h1>
+          <p class="subtitle">Match 3 or more forest treasures</p>
+        </div>
+      </div>
+
+      <div class="stats-bar">
+        <div class="stat-pill">
+          <span class="stat-label">Level</span>
+          <span id="level-value" class="stat-value">1</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Score</span>
+          <span id="score-value" class="stat-value">0</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Goal</span>
+          <span id="goal-value" class="stat-value">500</span>
+        </div>
+        <div class="stat-pill moves-pill">
+          <span class="stat-label">Moves</span>
+          <span id="moves-value" class="stat-value">20</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="sound-btn" class="icon-btn" type="button" aria-label="Toggle sound" title="Toggle sound">🔊</button>
+        <button id="restart-btn" class="btn-primary" type="button">New Game</button>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <div id="canvas-container" class="canvas-container">
+        <canvas id="game-canvas" aria-label="Verdant Grove Puzzle Board"></canvas>
+      </div>
+    </main>
+
+    <div id="overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
+      <div class="overlay-card">
+        <div id="overlay-emoji" class="overlay-emoji">✨</div>
+        <h2 id="overlay-title">Level Complete!</h2>
+        <p id="overlay-message">The forest spirits are pleased.</p>
+        <button id="overlay-action" class="btn-primary" type="button">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
