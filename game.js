@@ -796,16 +796,18 @@
       const remainingLinks = this.targetConnections - this.habitatConnections.length;
       if (remainingLinks <= 0) {
         const completionBonus = 250 + this.moves * 10;
-        this.score += completionBonus;
+        const spareWoodBonus = !this.unlimitedResources && this.pathResources >= 1 ? 150 : 0;
+        this.score += completionBonus + spareWoodBonus;
         this.updateHUD();
         this.sound.levelUp();
         this.spawnCelebration();
         const title = this.level === 1 ? "Forest Beginning Victory!" : `Level ${this.level} Complete!`;
         const nextBtn = `Continue to Level ${this.level + 1}`;
+        const bonusText = spareWoodBonus > 0 ? ` +${spareWoodBonus} Spare Wood Bonus!` : "";
         this.showOverlay(
           "🌟",
           title,
-          `All ${this.targetConnections} habitats connected! Completion Bonus: +${completionBonus}. Final Score: ${this.score}. Level ${this.level + 1} unlocked!`,
+          `All ${this.targetConnections} habitats connected! Bonus: +${completionBonus}.${bonusText} Final Score: ${this.score}.`,
           nextBtn,
           () => this.startNextLevel()
         );
