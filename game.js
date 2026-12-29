@@ -113,6 +113,14 @@
       this.floatingTexts = [];
       this.fireflies = Array.from({ length: 18 }, () => this.createFirefly());
       this.forestProps = [];
+      this.habitats = [
+        { id: "deer", nx: 0.14, ny: 0.055 },
+        { id: "bird", nx: 0.86, ny: 0.055 },
+        { id: "rabbit", nx: 0.14, ny: 0.945 },
+        { id: "fox", nx: 0.86, ny: 0.945 }
+      ];
+      this.habitatConnections = [];
+      this.habitatDrag = null;
 
       this.swapAnim = null;
       this.fallAnims = [];
@@ -144,9 +152,7 @@
 
       this.canvas.addEventListener("pointerdown", (e) => this.onPointerDown(e));
       window.addEventListener("pointermove", (e) => this.onPointerMove(e));
-      window.addEventListener("pointerup", () => {
-        this.dragStart = null;
-      });
+      window.addEventListener("pointerup", (e) => this.onPointerUp(e));
 
       this.soundBtn.addEventListener("click", () => {
         this.sound.enabled = !this.sound.enabled;
@@ -178,6 +184,8 @@
       this.score = 0;
       this.goal = 500;
       this.moves = 20;
+      this.habitatConnections = [];
+      this.habitatDrag = null;
       this.overlay.classList.add("hidden");
       this.initBoard();
       this.updateHUD();
@@ -227,8 +235,38 @@
       return { row, col };
     }
 
+    getHabitatAtPointer(e) {
+      const rect = this.canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+      const hitRadius = Math.max(24, this.padding * 0.65);
+
+      for (const h of this.habitats) {
+        const hx = h.nx * this.boardSizePx;
+        const hy = h.ny * this.boardSizePx;
+        if (Math.hypot(px - hx, py - hy) <= hitRadius) {
+          return { ...h, x: hx, y: hy };
+        }
+      }
+      return null;
+    }
+
     onPointerDown(e) {
       if (this.busy || !this.overlay.classList.contains("hidden")) return;
+
+      const habitat = this.getHabitatAtPointer(e);
+      if (habitat) {
+        const rect = this.canvas.getBoundingClientRect();
+        this.habitatDrag = {
+          fromId: habitat.id,
+          x: e.clientX - rect.left,
+          y: e.clientY - rect.top
+        };
+        this.selected = null;
+        this.dragStart = null;
+        return;
+      }
+
       const cell = this.getCellFromPointer(e);
       if (!cell) return;
 
@@ -255,6 +293,13 @@
     }
 
     onPointerMove(e) {
+      if (this.habitatDrag) {
+        const rect = this.canvas.getBoundingClientRect();
+        this.habitatDrag.x = e.clientX - rect.left;
+        this.habitatDrag.y = e.clientY - rect.top;
+        return;
+      }
+
       if (!this.dragStart || this.busy) return;
       const dx = e.clientX - this.dragStart.x;
       const dy = e.clientY - this.dragStart.y;
@@ -274,6 +319,49 @@
       if (target.row >= 0 && target.row < GRID_SIZE && target.col >= 0 && target.col < GRID_SIZE) {
         this.attemptSwap({ row, col }, target);
       }
+    }
+
+    onPointerUp(e) {
+      this.dragStart = null;
+      if (!this.habitatDrag) return;
+
+      const fromId = this.habitatDrag.fromId;
+      this.habitatDrag = null;
+
+      const target = this.getHabitatAtPointer(e);
+      if (!target || target.id === fromId) {
+        this.sound.invalid();
+        return;
+      }
+
+      const alreadyConnected = this.habitatConnections.some(
+        (c) =>
+          (c.from === fromId && c.to === target.id) ||
+          (c.from === target.id && c.to === fromId)
+      );
+      if (alreadyConnected) {
+        this.sound.invalid();
+        return;
+      }
+
+      // Valid habitat connection: animate path, highlight habitats, update game state
+      this.habitatConnections.push({
+        from: fromId,
+        to: target.id,
+        createdAt: performance.now()
+      });
+      this.score += 75;
+      this.updateHUD();
+      this.sound.match(2);
+
+      this.floatingTexts.push({
+        x: target.x,
+        y: target.y,
+        text: "+75 Habitat Link!",
+        start: performance.now(),
+        duration: 900
+      });
+      this.checkEndState();
     }
 
     isAdjacent(a, b) {
@@ -890,6 +978,77 @@
     drawAnimalHabitats(ctx, size, now) {
       const unit = Math.max(12, this.padding * 0.36);
       const t = now / 1000;
+
+      // Draw smoothly animated connected habitat paths
+      for (const conn of this.habitatConnections) {
+        const a = this.habitats.find((h) => h.id === conn.from);
+        const b = this.habitats.find((h) => h.id === conn.to);
+        if (!a || !b) continue;
+        const progress = Math.min(1, (now - conn.createdAt) / 450);
+        const ease = 1 - Math.pow(1 - progress, 3);
+        const x1 = a.nx * size;
+        const y1 = a.ny * size;
+        const x2 = x1 + (b.nx * size - x1) * ease;
+        const y2 = y1 + (b.ny * size - y1) * ease;
+
+        ctx.save();
+        ctx.strokeStyle = "rgba(255, 224, 102, 0.35)";
+        ctx.lineWidth = 10;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        ctx.strokeStyle = "#ffd859";
+        ctx.lineWidth = 4;
+        ctx.setLineDash([10, 8]);
+        ctx.lineDashOffset = -t * 28;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Draw live drag preview path
+      if (this.habitatDrag) {
+        const from = this.habitats.find((h) => h.id === this.habitatDrag.fromId);
+        if (from) {
+          ctx.save();
+          ctx.strokeStyle = "rgba(140, 240, 108, 0.85)";
+          ctx.lineWidth = 4;
+          ctx.setLineDash([8, 8]);
+          ctx.lineDashOffset = -t * 24;
+          ctx.beginPath();
+          ctx.moveTo(from.nx * size, from.ny * size);
+          ctx.lineTo(this.habitatDrag.x, this.habitatDrag.y);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Highlight connected or active habitats
+      const connectedIds = new Set();
+      for (const c of this.habitatConnections) {
+        connectedIds.add(c.from);
+        connectedIds.add(c.to);
+      }
+      if (this.habitatDrag) connectedIds.add(this.habitatDrag.fromId);
+
+      for (const h of this.habitats) {
+        if (!connectedIds.has(h.id)) continue;
+        const pulse = 1 + Math.sin(t * 4) * 0.08;
+        ctx.save();
+        ctx.strokeStyle = "#ffd859";
+        ctx.lineWidth = 3;
+        ctx.fillStyle = "rgba(255, 216, 89, 0.16)";
+        ctx.beginPath();
+        ctx.arc(h.nx * size, h.ny * size, unit * 1.45 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
 
       // 1. Top-Left: Deer Glade (soft fern & moss patch + deer)
       this.drawDeerHabitat(ctx, size * 0.14, size * 0.055, unit, t);
