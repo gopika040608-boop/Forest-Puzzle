@@ -250,8 +250,8 @@
           { id: "rabbit", nx: 0.22, ny: 0.945 },
           { id: "fox", nx: 0.78, ny: 0.945 }
         ];
-      } else {
-        this.levelName = level === 4 ? "4: Nature Switches" : String(level);
+      } else if (level === 4) {
+        this.levelName = "4: Nature Switches";
         this.unlimitedResources = false;
         this.pathResources = 3;
         this.targetConnections = 6;
@@ -274,6 +274,34 @@
           { id: "rabbit", nx: 0.14, ny: 0.945 },
           { id: "fox", nx: 0.86, ny: 0.945 }
         ];
+      } else {
+        this.levelName = level === 5 ? "5: Ultimate Forest" : String(level);
+        this.unlimitedResources = false;
+        this.pathResources = 2;
+        this.targetConnections = 7;
+        this.moves = 20;
+        this.river = { ny: 0.5 };
+        this.bridges = [
+          { nx: 0.28, ny: 0.5, createdAt: performance.now() },
+          { nx: 0.72, ny: 0.5, createdAt: performance.now() }
+        ];
+        this.switches = [
+          { id: "sw1", nx: 0.18, ny: 0.32, active: false },
+          { id: "sw2", nx: 0.82, ny: 0.68, active: false }
+        ];
+        this.obstacles = [
+          { kind: "rock", nx: 0.32, ny: 0.055, switchId: "sw1" },
+          { kind: "tree", nx: 0.68, ny: 0.945, switchId: "sw2" }
+        ];
+        this.habitats = [
+          { id: "deer", nx: 0.12, ny: 0.055 },
+          { id: "bird", nx: 0.5, ny: 0.055 },
+          { id: "owl", nx: 0.88, ny: 0.055 },
+          { id: "bear", nx: 0.955, ny: 0.32 },
+          { id: "rabbit", nx: 0.12, ny: 0.945 },
+          { id: "turtle", nx: 0.5, ny: 0.945 },
+          { id: "fox", nx: 0.88, ny: 0.945 }
+        ];
       }
       this.habitatConnections = [];
       this.habitatDrag = null;
@@ -281,7 +309,8 @@
       const tips = {
         2: "Plan around rocks & trees! Match tiles for Trail Wood.",
         3: "Cross at bridges, or click the river to build one!",
-        4: "Click switches (ON/OFF) to open blocked forest routes!"
+        4: "Click switches (ON/OFF) to open blocked forest routes!",
+        5: "Ultimate Forest: Combine bridges, switches & Trail Wood!"
       };
       if (tips[level]) {
         this.floatingTexts.push({
@@ -1364,6 +1393,7 @@
         else if (h.id === "fox") this.drawFoxSquirrelHabitat(ctx, hx, hy, unit, t);
         else if (h.id === "owl") this.drawOwlHabitat(ctx, hx, hy, unit, t);
         else if (h.id === "bear") this.drawBearHabitat(ctx, hx, hy, unit, t);
+        else if (h.id === "turtle") this.drawTurtleHabitat(ctx, hx, hy, unit, t);
       }
 
       // Render interactive nature switches with glowing effects & status
@@ -1675,6 +1705,36 @@
       ctx.beginPath();
       ctx.arc(-u * 0.25, -u * 0.28, u * 0.14, 0, Math.PI * 2);
       ctx.arc(u * 0.25, -u * 0.28, u * 0.14, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    drawTurtleHabitat(ctx, x, y, u, t) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Lilypad pond
+      ctx.fillStyle = "#5dade2";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, u * 0.9, u * 0.65, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Turtle shell
+      const bob = Math.sin(t * 2.4) * 1.2;
+      ctx.translate(0, bob * 0.4);
+      ctx.fillStyle = "#27ae60";
+      ctx.strokeStyle = "#145a32";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, u * 0.42, u * 0.34, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Turtle head
+      ctx.fillStyle = "#58d68d";
+      ctx.beginPath();
+      ctx.arc(u * 0.46, 0, u * 0.16, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.restore();
