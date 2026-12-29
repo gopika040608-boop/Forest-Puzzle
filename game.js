@@ -129,6 +129,7 @@
       this.habitatConnections = [];
       this.habitatDrag = null;
       this.obstacles = [];
+      this.switches = [];
       this.river = null;
       this.bridges = [];
 
@@ -229,13 +230,14 @@
           { id: "rabbit", nx: 0.12, ny: 0.945 },
           { id: "fox", nx: 0.88, ny: 0.945 }
         ];
-      } else {
-        this.levelName = level === 3 ? "3: River Challenge" : String(level);
+      } else if (level === 3) {
+        this.levelName = "3: River Challenge";
         this.unlimitedResources = false;
         this.pathResources = 3;
         this.targetConnections = 5;
         this.moves = 20;
         this.obstacles = [];
+        this.switches = [];
         this.river = { ny: 0.5 };
         this.bridges = [
           { nx: 0.28, ny: 0.5, createdAt: performance.now() },
@@ -248,10 +250,35 @@
           { id: "rabbit", nx: 0.22, ny: 0.945 },
           { id: "fox", nx: 0.78, ny: 0.945 }
         ];
+      } else {
+        this.levelName = level === 4 ? "4: Nature Switches" : String(level);
+        this.unlimitedResources = false;
+        this.pathResources = 3;
+        this.targetConnections = 6;
+        this.moves = 22;
+        this.river = null;
+        this.bridges = [];
+        this.switches = [
+          { id: "sw1", nx: 0.26, ny: 0.5, active: false },
+          { id: "sw2", nx: 0.74, ny: 0.5, active: false }
+        ];
+        this.obstacles = [
+          { kind: "rock", nx: 0.5, ny: 0.055, switchId: "sw1" },
+          { kind: "tree", nx: 0.5, ny: 0.945, switchId: "sw2" }
+        ];
+        this.habitats = [
+          { id: "deer", nx: 0.14, ny: 0.055 },
+          { id: "bird", nx: 0.86, ny: 0.055 },
+          { id: "owl", nx: 0.045, ny: 0.5 },
+          { id: "bear", nx: 0.955, ny: 0.5 },
+          { id: "rabbit", nx: 0.14, ny: 0.945 },
+          { id: "fox", nx: 0.86, ny: 0.945 }
+        ];
       }
       this.habitatConnections = [];
       this.habitatDrag = null;
       this.obstacles = [];
+      this.switches = [];
       this.river = null;
       this.bridges = [];
     }
@@ -337,6 +364,29 @@
         this.selected = null;
         this.dragStart = null;
         return;
+      }
+
+      // Interactive nature switches (Level 4+)
+      if (this.switches.length > 0) {
+        const rect = this.canvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+        for (const sw of this.switches) {
+          const sx = sw.nx * this.boardSizePx;
+          const sy = sw.ny * this.boardSizePx;
+          if (Math.hypot(px - sx, py - sy) <= Math.max(20, this.padding * 0.45)) {
+            sw.active = !sw.active;
+            this.sound.swap();
+            this.floatingTexts.push({
+              x: sx,
+              y: sy,
+              text: sw.active ? "Route Opened!" : "Route Closed",
+              start: performance.now(),
+              duration: 800
+            });
+            return;
+          }
+        }
       }
 
       // Interactive bridge placement on the river
@@ -518,6 +568,10 @@
     lineHitsObstacle(x1, y1, x2, y2) {
       const hitR = Math.max(18, this.padding * 0.45);
       for (const obs of this.obstacles) {
+        if (obs.switchId) {
+          const sw = this.switches.find((s) => s.id === obs.switchId);
+          if (sw && sw.active) continue;
+        }
         const ox = obs.nx * this.boardSizePx;
         const oy = obs.ny * this.boardSizePx;
         const dx = x2 - x1;
@@ -1298,10 +1352,33 @@
         else if (h.id === "rabbit") this.drawRabbitHabitat(ctx, hx, hy, unit, t);
         else if (h.id === "fox") this.drawFoxSquirrelHabitat(ctx, hx, hy, unit, t);
         else if (h.id === "owl") this.drawOwlHabitat(ctx, hx, hy, unit, t);
+        else if (h.id === "bear") this.drawBearHabitat(ctx, hx, hy, unit, t);
       }
 
-      // Render level obstacles (small rocks & trees)
+      // Render interactive nature switches
+      for (const sw of this.switches) {
+        const sx = sw.nx * size;
+        const sy = sw.ny * size;
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.fillStyle = sw.active ? "#7be495" : "#f39c12";
+        ctx.strokeStyle = "#1d4e27";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, unit * 0.72, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(0, 0, unit * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Render level obstacles (small rocks & trees; fade when switch is active)
       for (const obs of this.obstacles) {
+        const sw = obs.switchId ? this.switches.find((s) => s.id === obs.switchId) : null;
+        if (sw && sw.active) continue;
         const ox = obs.nx * size;
         const oy = obs.ny * size;
         ctx.save();
@@ -1540,6 +1617,36 @@
       ctx.beginPath();
       ctx.arc(-u * 0.13, -u * 0.1, u * 0.05, 0, Math.PI * 2);
       ctx.arc(u * 0.13, -u * 0.1, u * 0.05, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    drawBearHabitat(ctx, x, y, u, t) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Rocky cave den
+      ctx.fillStyle = "#616a6b";
+      ctx.strokeStyle = "#2c3e50";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(0, 0, u * 0.85, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Bear resting
+      const breathe = 1 + Math.sin(t * 2) * 0.04;
+      ctx.scale(breathe, breathe);
+      ctx.fillStyle = "#6e472b";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, u * 0.48, u * 0.38, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Bear ears
+      ctx.beginPath();
+      ctx.arc(-u * 0.25, -u * 0.28, u * 0.14, 0, Math.PI * 2);
+      ctx.arc(u * 0.25, -u * 0.28, u * 0.14, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.restore();
