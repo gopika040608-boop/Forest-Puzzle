@@ -1355,23 +1355,40 @@
         else if (h.id === "bear") this.drawBearHabitat(ctx, hx, hy, unit, t);
       }
 
-      // Render interactive nature switches
+      // Render interactive nature switches with glowing effects & status
       for (const sw of this.switches) {
         const sx = sw.nx * size;
         const sy = sw.ny * size;
         ctx.save();
         ctx.translate(sx, sy);
+
+        if (sw.active) {
+          const glowPulse = 1 + Math.sin(t * 5) * 0.14;
+          ctx.fillStyle = "rgba(123, 228, 149, 0.32)";
+          ctx.beginPath();
+          ctx.arc(0, 0, unit * 1.15 * glowPulse, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
         ctx.fillStyle = sw.active ? "#7be495" : "#f39c12";
-        ctx.strokeStyle = "#1d4e27";
+        ctx.strokeStyle = sw.active ? "#2ecc71" : "#1d4e27";
         ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.arc(0, 0, unit * 0.72, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
+
         ctx.fillStyle = "#ffffff";
         ctx.beginPath();
         ctx.arc(0, 0, unit * 0.28, 0, Math.PI * 2);
         ctx.fill();
+
+        // Switch status label (ON / OFF)
+        ctx.font = `700 ${Math.max(9, Math.floor(unit * 0.45))}px "Segoe UI", sans-serif`;
+        ctx.textAlign = "center";
+        ctx.fillStyle = sw.active ? "#aef5c0" : "#fde3a7";
+        ctx.fillText(sw.active ? "ON" : "OFF", 0, unit * 1.25);
+
         ctx.restore();
       }
 
