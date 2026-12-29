@@ -41,9 +41,10 @@
       </div>
 
       <div class="controls">
+        <button id="pause-btn" class="btn-secondary" type="button">Pause</button>
         <button id="menu-btn" class="btn-secondary" type="button">Menu</button>
         <button id="sound-btn" class="icon-btn" type="button" aria-label="Toggle sound" title="Toggle sound">🔊</button>
-        <button id="restart-btn" class="btn-primary" type="button">New Game</button>
+        <button id="restart-btn" class="btn-primary" type="button">Restart</button>
       </div>
     </header>
 
@@ -59,6 +60,19 @@
         <h2 id="overlay-title">Level Complete!</h2>
         <p id="overlay-message">The forest spirits are pleased.</p>
         <button id="overlay-action" class="btn-primary" type="button">Continue</button>
+      </div>
+    </div>
+
+    <div id="pause-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="overlay-card menu-card">
+        <div class="overlay-emoji">⏸️</div>
+        <h2 id="pause-title">Game Paused</h2>
+        <p>Take a breather in the forest.</p>
+        <div class="menu-buttons">
+          <button id="resume-btn" class="btn-primary" type="button">Resume</button>
+          <button id="pause-restart-btn" class="btn-secondary" type="button">Restart Level</button>
+          <button id="pause-menu-btn" class="btn-secondary" type="button">Main Menu</button>
+        </div>
       </div>
     </div>
 

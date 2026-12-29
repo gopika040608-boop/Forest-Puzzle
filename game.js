@@ -87,6 +87,11 @@
 
       this.soundBtn = document.getElementById("sound-btn");
       this.restartBtn = document.getElementById("restart-btn");
+      this.pauseBtn = document.getElementById("pause-btn");
+      this.pauseOverlay = document.getElementById("pause-overlay");
+      this.resumeBtn = document.getElementById("resume-btn");
+      this.pauseRestartBtn = document.getElementById("pause-restart-btn");
+      this.pauseMenuBtn = document.getElementById("pause-menu-btn");
       this.overlay = document.getElementById("overlay");
       this.overlayEmoji = document.getElementById("overlay-emoji");
       this.overlayTitle = document.getElementById("overlay-title");
@@ -184,6 +189,18 @@
       });
 
       this.restartBtn.addEventListener("click", () => this.startNewGame());
+      this.pauseBtn.addEventListener("click", () => this.pauseOverlay.classList.remove("hidden"));
+      this.resumeBtn.addEventListener("click", () => this.pauseOverlay.classList.add("hidden"));
+      this.pauseRestartBtn.addEventListener("click", () => {
+        this.pauseOverlay.classList.add("hidden");
+        this.applyLevelConfig(this.level);
+        this.initBoard();
+        this.updateHUD();
+      });
+      this.pauseMenuBtn.addEventListener("click", () => {
+        this.pauseOverlay.classList.add("hidden");
+        this.mainMenuOverlay.classList.remove("hidden");
+      });
       this.overlayAction.addEventListener("click", () => this.handleOverlayAction());
       this.tutorialStartBtn.addEventListener("click", () => this.closeTutorial());
       this.tutorialSkipBtn.addEventListener("click", () => this.closeTutorial());
