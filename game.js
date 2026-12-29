@@ -585,11 +585,14 @@
         this.score += completionBonus;
         this.updateHUD();
         this.sound.levelUp();
+        this.spawnCelebration();
+        const title = this.level === 1 ? "Forest Beginning Victory!" : `Level ${this.level} Complete!`;
+        const nextBtn = `Continue to Level ${this.level + 1}`;
         this.showOverlay(
           "🌟",
-          `Level ${this.level} Complete!`,
-          `All ${this.targetConnections} forest habitats connected! Completion Bonus: +${completionBonus}. Total Score: ${this.score}.`,
-          "Next Level",
+          title,
+          `All ${this.targetConnections} habitats connected! Completion Bonus: +${completionBonus}. Final Score: ${this.score}. Level ${this.level + 1} unlocked!`,
+          nextBtn,
           () => this.startNextLevel()
         );
       } else if (this.moves <= 0 && !this.unlimitedResources && this.pathResources < remainingLinks) {
@@ -615,6 +618,24 @@
     handleOverlayAction() {
       if (this.pendingOverlayHandler) {
         this.pendingOverlayHandler();
+      }
+    }
+
+    spawnCelebration() {
+      const colors = ["#7be495", "#ffd859", "#ff7eb6", "#74d4ff", "#ffffff"];
+      const size = this.boardSizePx;
+      for (let i = 0; i < 48; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1.5 + Math.random() * 3.8;
+        this.particles.push({
+          x: size * (0.2 + Math.random() * 0.6),
+          y: size * (0.2 + Math.random() * 0.5),
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.5,
+          life: 1.6,
+          color: colors[i % colors.length],
+          size: 4 + Math.random() * 4
+        });
       }
     }
 
