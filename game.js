@@ -1089,7 +1089,15 @@
       const pad = this.padding;
       const boardPx = size - pad * 2;
 
-      // Bright top-down cartoon meadow grass base
+      // Level-unique top-down cartoon meadow grass base
+      const palettes = {
+        1: ["#74d652", "#4fb844", "#359436"],
+        2: ["#62c956", "#3fa340", "#277a2e"],
+        3: ["#58c78a", "#359c6c", "#1e6e4c"],
+        4: ["#9ed14b", "#75a832", "#4f7a20"],
+        5: ["#56b870", "#2f8054", "#184d38"]
+      };
+      const [c0, c1, c2] = palettes[this.level] || palettes[1];
       const grassGrad = ctx.createRadialGradient(
         size * 0.5,
         size * 0.45,
@@ -1098,9 +1106,9 @@
         size * 0.5,
         size * 0.72
       );
-      grassGrad.addColorStop(0, "#74d652");
-      grassGrad.addColorStop(0.65, "#4fb844");
-      grassGrad.addColorStop(1, "#359436");
+      grassGrad.addColorStop(0, c0);
+      grassGrad.addColorStop(0.65, c1);
+      grassGrad.addColorStop(1, c2);
       ctx.fillStyle = grassGrad;
       ctx.fillRect(0, 0, size, size);
 
@@ -1453,6 +1461,15 @@
         const y2 = y1 + (b.ny * size - y1) * ease;
 
         ctx.save();
+        // Woodland dirt/pebble trail base
+        ctx.strokeStyle = "rgba(138, 90, 50, 0.55)";
+        ctx.lineWidth = 14;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
         ctx.strokeStyle = "rgba(255, 224, 102, 0.35)";
         ctx.lineWidth = 10;
         ctx.lineCap = "round";
