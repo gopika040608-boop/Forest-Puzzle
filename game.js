@@ -208,7 +208,7 @@
           { id: "rabbit", nx: 0.5, ny: 0.945 }
         ];
       } else {
-        this.levelName = level === 2 ? "2: Forest Explorers" : String(level);
+        this.levelName = level === 2 ? "2: Forest Explorer" : String(level);
         this.unlimitedResources = false;
         this.pathResources = 2;
         this.targetConnections = Math.min(6, 2 + level);
