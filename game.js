@@ -105,9 +105,11 @@
       this.busy = false;
 
       this.level = 1;
+      this.levelName = "1: Forest Beginning";
+      this.unlimitedResources = true;
       this.score = 0;
       this.targetConnections = 3;
-      this.pathResources = 2;
+      this.pathResources = Infinity;
       this.moves = 20;
       this.combo = 0;
 
@@ -181,26 +183,46 @@
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
-    startNewGame() {
-      this.level = 1;
-      this.score = 0;
-      this.targetConnections = 3;
-      this.pathResources = 2;
-      this.moves = 20;
+    applyLevelConfig(level) {
+      this.level = level;
+      if (level === 1) {
+        this.levelName = "1: Forest Beginning";
+        this.unlimitedResources = true;
+        this.pathResources = Infinity;
+        this.targetConnections = 3;
+        this.moves = 25;
+        this.habitats = [
+          { id: "deer", nx: 0.16, ny: 0.055 },
+          { id: "bird", nx: 0.84, ny: 0.055 },
+          { id: "rabbit", nx: 0.5, ny: 0.945 }
+        ];
+      } else {
+        this.levelName = String(level);
+        this.unlimitedResources = false;
+        this.pathResources = 2;
+        this.targetConnections = Math.min(6, 2 + level);
+        this.moves = 18 + Math.min(6, Math.floor(level / 2));
+        this.habitats = [
+          { id: "deer", nx: 0.14, ny: 0.055 },
+          { id: "bird", nx: 0.86, ny: 0.055 },
+          { id: "rabbit", nx: 0.14, ny: 0.945 },
+          { id: "fox", nx: 0.86, ny: 0.945 }
+        ];
+      }
       this.habitatConnections = [];
       this.habitatDrag = null;
+    }
+
+    startNewGame() {
+      this.score = 0;
+      this.applyLevelConfig(1);
       this.overlay.classList.add("hidden");
       this.initBoard();
       this.updateHUD();
     }
 
     startNextLevel() {
-      this.level += 1;
-      this.targetConnections = Math.min(6, 2 + this.level);
-      this.pathResources = 2;
-      this.moves = 18 + Math.min(6, Math.floor(this.level / 2));
-      this.habitatConnections = [];
-      this.habitatDrag = null;
+      this.applyLevelConfig(this.level + 1);
       this.overlay.classList.add("hidden");
       this.initBoard();
       this.updateHUD();
@@ -225,9 +247,9 @@
     }
 
     updateHUD() {
-      this.levelEl.textContent = String(this.level);
+      this.levelEl.textContent = this.levelName;
       this.linksEl.textContent = `${this.habitatConnections.length}/${this.targetConnections}`;
-      this.resourcesEl.textContent = String(this.pathResources);
+      this.resourcesEl.textContent = this.unlimitedResources ? "∞" : String(this.pathResources);
       this.scoreEl.textContent = String(this.score);
       this.movesEl.textContent = String(this.moves);
     }
@@ -346,9 +368,9 @@
           (c.from === fromId && c.to === target.id) ||
           (c.from === target.id && c.to === fromId)
       );
-      if (alreadyConnected || this.pathResources < 1) {
+      if (alreadyConnected || (!this.unlimitedResources && this.pathResources < 1)) {
         this.sound.invalid();
-        if (this.pathResources < 1) {
+        if (!this.unlimitedResources && this.pathResources < 1) {
           this.floatingTexts.push({
             x: target.x,
             y: target.y,
@@ -360,8 +382,10 @@
         return;
       }
 
-      // Valid habitat connection: spend 1 Trail Wood, animate path, highlight habitats, update game state
-      this.pathResources -= 1;
+      // Valid habitat connection: spend 1 Trail Wood (unless unlimited), animate path, highlight habitats
+      if (!this.unlimitedResources) {
+        this.pathResources -= 1;
+      }
       this.habitatConnections.push({
         from: fromId,
         to: target.id,
@@ -1069,17 +1093,15 @@
         ctx.restore();
       }
 
-      // 1. Top-Left: Deer Glade (soft fern & moss patch + deer)
-      this.drawDeerHabitat(ctx, size * 0.14, size * 0.055, unit, t);
-
-      // 2. Top-Right: Bird Canopy (twig nest + colorful perched birds)
-      this.drawBirdHabitat(ctx, size * 0.86, size * 0.055, unit, t);
-
-      // 3. Bottom-Left: Rabbit Warren (earthy burrow + fluffy rabbits)
-      this.drawRabbitHabitat(ctx, size * 0.14, size * 0.945, unit, t);
-
-      // 4. Bottom-Right: Fox & Squirrel Hollow (hollow log + fox + squirrel)
-      this.drawFoxSquirrelHabitat(ctx, size * 0.86, size * 0.945, unit, t);
+      // Render active habitats for the current level
+      for (const h of this.habitats) {
+        const hx = h.nx * size;
+        const hy = h.ny * size;
+        if (h.id === "deer") this.drawDeerHabitat(ctx, hx, hy, unit, t);
+        else if (h.id === "bird") this.drawBirdHabitat(ctx, hx, hy, unit, t);
+        else if (h.id === "rabbit") this.drawRabbitHabitat(ctx, hx, hy, unit, t);
+        else if (h.id === "fox") this.drawFoxSquirrelHabitat(ctx, hx, hy, unit, t);
+      }
     }
 
     drawDeerHabitat(ctx, x, y, u, t) {
