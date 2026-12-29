@@ -128,6 +128,7 @@
       ];
       this.habitatConnections = [];
       this.habitatDrag = null;
+      this.obstacles = [];
 
       this.swapAnim = null;
       this.fallAnims = [];
@@ -200,26 +201,32 @@
         this.pathResources = Infinity;
         this.targetConnections = 3;
         this.moves = 25;
+        this.obstacles = [];
         this.habitats = [
           { id: "deer", nx: 0.16, ny: 0.055 },
           { id: "bird", nx: 0.84, ny: 0.055 },
           { id: "rabbit", nx: 0.5, ny: 0.945 }
         ];
       } else {
-        this.levelName = String(level);
+        this.levelName = level === 2 ? "2: Forest Explorers" : String(level);
         this.unlimitedResources = false;
         this.pathResources = 2;
         this.targetConnections = Math.min(6, 2 + level);
         this.moves = 18 + Math.min(6, Math.floor(level / 2));
+        this.obstacles = [
+          { kind: "rock", nx: 0.5, ny: 0.055 },
+          { kind: "tree", nx: 0.5, ny: 0.945 }
+        ];
         this.habitats = [
-          { id: "deer", nx: 0.14, ny: 0.055 },
-          { id: "bird", nx: 0.86, ny: 0.055 },
-          { id: "rabbit", nx: 0.14, ny: 0.945 },
-          { id: "fox", nx: 0.86, ny: 0.945 }
+          { id: "deer", nx: 0.12, ny: 0.055 },
+          { id: "bird", nx: 0.88, ny: 0.055 },
+          { id: "rabbit", nx: 0.12, ny: 0.945 },
+          { id: "fox", nx: 0.88, ny: 0.945 }
         ];
       }
       this.habitatConnections = [];
       this.habitatDrag = null;
+      this.obstacles = [];
     }
 
     startNewGame() {
@@ -391,6 +398,24 @@
         return;
       }
 
+      const fromHabitat = this.habitats.find((h) => h.id === fromId);
+      if (fromHabitat && this.lineHitsObstacle(
+        fromHabitat.nx * this.boardSizePx,
+        fromHabitat.ny * this.boardSizePx,
+        target.x,
+        target.y
+      )) {
+        this.sound.invalid();
+        this.floatingTexts.push({
+          x: target.x,
+          y: target.y,
+          text: "Blocked by Obstacle!",
+          start: performance.now(),
+          duration: 900
+        });
+        return;
+      }
+
       // Valid habitat connection: spend 1 Trail Wood (unless unlimited), animate path, highlight habitats
       if (!this.unlimitedResources) {
         this.pathResources -= 1;
@@ -412,6 +437,25 @@
         duration: 900
       });
       this.checkEndState();
+    }
+
+    lineHitsObstacle(x1, y1, x2, y2) {
+      const hitR = Math.max(18, this.padding * 0.45);
+      for (const obs of this.obstacles) {
+        const ox = obs.nx * this.boardSizePx;
+        const oy = obs.ny * this.boardSizePx;
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const lenSq = dx * dx + dy * dy;
+        if (lenSq === 0) continue;
+        const t = Math.max(0, Math.min(1, ((ox - x1) * dx + (oy - y1) * dy) / lenSq));
+        const px = x1 + t * dx;
+        const py = y1 + t * dy;
+        if (Math.hypot(ox - px, oy - py) <= hitR) {
+          return true;
+        }
+      }
+      return false;
     }
 
     isAdjacent(a, b) {
@@ -1134,6 +1178,36 @@
         else if (h.id === "bird") this.drawBirdHabitat(ctx, hx, hy, unit, t);
         else if (h.id === "rabbit") this.drawRabbitHabitat(ctx, hx, hy, unit, t);
         else if (h.id === "fox") this.drawFoxSquirrelHabitat(ctx, hx, hy, unit, t);
+      }
+
+      // Render level obstacles (small rocks & trees)
+      for (const obs of this.obstacles) {
+        const ox = obs.nx * size;
+        const oy = obs.ny * size;
+        ctx.save();
+        ctx.translate(ox, oy);
+        if (obs.kind === "rock") {
+          ctx.fillStyle = "#7f8c8d";
+          ctx.strokeStyle = "#4d5656";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, unit * 0.95, unit * 0.7, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = "#1e6b2d";
+          ctx.strokeStyle = "#11421b";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, unit * 0.95, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#48b849";
+          ctx.beginPath();
+          ctx.arc(-unit * 0.15, -unit * 0.15, unit * 0.55, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
       }
     }
 
